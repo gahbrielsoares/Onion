@@ -104,7 +104,7 @@ function renderProd(){
   const el=document.getElementById("prod"); const P=S.project;
   const ap=(typeof AP!=="undefined"&&AP.on)?`<div class="st" style="color:var(--accent);font-weight:700">🤖 Piloto automático · vídeo ${AP.cur} de ${AP.total} <button class="btn ghost small" style="padding:2px 8px;margin-left:auto" onclick="openPanel('auto')">ver</button></div>`:"";
   el.classList.toggle("mobile", !!(busy||P) && vw<720 && !panelKey);
-  if(!P){ el.innerHTML=ap+`<div class="st">Nada em produção</div><div class="tt">Comece no Laboratório de Ideias</div><div class="bar"><i style="width:0"></i></div>`; return; }
+  if(!P){ el.innerHTML=ap+`<div class="st">Nada em produção</div><div class="tt">Conte a sua ideia pro gerente</div><div class="bar"><i style="width:0"></i></div>`; return; }
   const done=STAGES.filter(s=>P.done[s]).length;
   const all=done===STAGES.length;
   el.innerHTML=ap+`<div class="st">${busy?`<span class="spin"></span> ${esc(BK[busy.k].n)}: ${esc(busy.action||"trabalhando")}`:(all?"✓ Vídeo concluído":"Em produção")}</div>

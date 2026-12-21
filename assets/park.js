@@ -762,7 +762,12 @@ function render() {
   frame++; updateManager(); moveStaff();
   walkers.forEach(w => { if (!w.courier) return; w.t += 1 / 110; const e = Math.min(1, w.t), nx = w.fx + (w.tox - w.fx) * e, ny = w.fy + (w.toy - w.fy) * e; w.dir = (nx + ny) >= (w.x + w.y) ? 1 : -1; w.x = nx; w.y = ny; if (w.t >= 1.15) w.dead = true; });
   for (let i = walkers.length - 1; i >= 0; i--) if (walkers[i].dead) walkers.splice(i, 1);
-  if (manager && typeof AP !== "undefined" && AP.on && AP.follow && !drag) { const [mx, my] = W(manager.x, manager.y), visW = (panelKey && vw > 720) ? vw - Math.min(470, vw) : vw; camX += (mx - visW / zoom / 2 - camX) * .07; camY += (my - vh / zoom / 2 - camY) * .07; clampCam(); }
+  // a câmera acompanha o gerente no piloto automático e durante a conversa, no pedaço do mapa que fica à vista
+  const CHT = window.ONION_CHAT, chatOn = CHT && CHT.running && !document.body.classList.contains("tour-free");
+  if (manager && typeof AP !== "undefined" && ((AP.on && AP.follow) || chatOn) && !drag) {
+    const [mx, my] = W(manager.x, manager.y), mob = vw <= 720, chatOpen = chatOn && !CHT.min;
+    const visW = (panelKey && !mob) ? vw - Math.min(470, vw) : (chatOpen && !mob) ? vw - 440 : vw, visH = chatOpen && mob ? vh * .42 : vh;
+    camX += (mx - visW / zoom / 2 - camX) * .07; camY += (my - visH / zoom / 2 - camY) * .07; clampCam(); }
   const g = lc; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#88b864"; g.fillRect(0, 0, low.width, low.height);
   const cx = Math.round(camX), cy = Math.round(camY); g.translate(-cx, -cy); g.drawImage(groundFinal, 0, 0);
   for (let i = 0; i < 10; i++) { const a = (i * 2.399 + Math.floor(frame / 6) * .7) % 6.283, d = 1.3 + ((i * 37) % 10) / 10 * 1.4, [sx, sy] = W(C0[0] + Math.cos(a) * d, C0[1] + Math.sin(a) * d); g.fillStyle = "#d8f1ff"; g.fillRect(Math.round(sx), Math.round(sy), (i + frame >> 3) % 3 + 1, 1); }

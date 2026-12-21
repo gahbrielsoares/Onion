@@ -134,6 +134,10 @@
       batidas: BATIDAS.map(([trecho, tipo, img, texto, subtexto]) => ({ trecho, tipo, img, imgs: [], texto, subtexto })) };
     if (/\{"titulos"/.test(prompt)) return { titulos: TITULOS };
     if (/\{"descricao"/.test(prompt)) return DESCRICAO;
+    if (/"reacao"/.test(prompt)) return { tema: TEMA, objetivo: IDEIA, tipo: "", duracao: 0, assunto: CANAL.nicho, publico: CANAL.publico, formato: "", visual: "documentario", idioma: "Português",
+      reacao: "Que tema bom! Mistério de avião prende qualquer um. ✈️", sugestoes_assunto: [CANAL.nicho, "Curiosidades", "História"], sugestoes_publico: [CANAL.publico, "Jovens 18–30", "Público geral"] };
+    if (/"escolhas"/.test(prompt)) return { escolhas: [1, 2, 3] };
+    if (/"escolha"/.test(prompt)) return { escolha: 1, motivo: "é o que mais combina com o tema." };
     if (/"ideias"/.test(prompt)) return { ideias: [{ tema: TEMA, angulo: "o caso do Voo 19 contado como suspense", sinal: "", urgencia: "perene", nicho: "mistério" }] };
     if (/"cenas"/.test(prompt)) return { cenas: BATIDAS.map(b => ({ trecho: b[0], prompt: "ocean mystery scene" })) };
     return {};
@@ -176,6 +180,12 @@
     return { ...h, stop() { hush(); h.stop(); } };
   };
   // render simulado: no plano de verdade, aqui sai o MP4 pronto pra baixar
+  window.apRender = async P => {
+    const R = Cut._R; setBusy("montagem", "renderizando 0%"); P.renderProg = 0;
+    for (let k = 1; k <= 20; k++) { await wait(160); P.renderProg = k / 20; setAction(`renderizando ${k * 5}%`); }
+    P.render = { name: "triangulo-das-bermudas.mp4", res: "vertical 1080×1920", mb: null, secs: R ? R.dur : 60, at: Date.now(), stored: false };
+    P.renderProg = null; save(); clearBusy(); window.parkJingle && parkJingle();
+  };
   window.runRender = async () => {
     const P = S.project, R = Cut._R; ui.cutErr = null; stopPreview();
     setBusy("montagem", "renderizando 0%"); P.renderProg = 0; renderPanel();
@@ -187,78 +197,39 @@
   /* ================== o roteiro do passeio ================== */
   const P = () => S.project;
   const M = (titulo, texto, extra) => ({ modal: { titulo, texto, ...extra } });
+  const IDEIA_TXT = "Quero um vídeo contando o mistério dos aviões que sumiram no Triângulo das Bermudas, o caso do Voo 19";
+  let CHAT_ON = false;
+  const chatMin = on => { const c = window.ONION_CHAT; if (c && c.min !== on) { const b = $("#chMin"); if (b) b.click(); } };
   const STEPS = [
     M("Seja bem-vindo à Onion", "Aqui, criar conteúdo pra internet é fácil e leva menos de 2 minutos.", { hero: true, btn: "Começar" }),
-    // o mapa, setor por setor
-    { spot: "ideias", text: "Este é o <b>MAPA</b> da sua empresa. Cada prédio é um setor.<br><br><b>Aqui nascem as ideias:</b> você diz o tema do vídeo e pra quem ele é." },
+    // o parque, setor por setor
+    { spot: "ideias", text: "Este é o <b>PARQUE</b>: a sua empresa de vídeos. Cada prédio é um setor, com a sua equipe.<br><br><b>Aqui nascem as ideias.</b>" },
     { spot: "titulos", text: "<b>Aqui a IA cria os títulos</b> que fazem as pessoas clicarem." },
     { spot: "roteiro", text: "<b>Aqui são escritos os roteiros</b>, o texto que o narrador vai falar." },
-    { spot: "descricao", text: "<b>Aqui sai a descrição</b> do vídeo, com as hashtags." },
-    { spot: "imagens", text: "<b>Aqui são escolhidas as imagens</b> de cada cena do vídeo." },
+    { spot: "imagens", text: "<b>Aqui são escolhidas as imagens</b> de cada cena." },
     { spot: "narracao", text: "<b>Aqui o roteiro vira voz</b>, com o narrador que você escolher." },
-    { spot: "montagem", text: "<b>Aqui junta tudo pra editar o seu vídeo</b> e finalizar: imagens, voz, legendas e trilha." },
-    { spot: "arquivo", text: "<b>Aqui ficam guardados</b> todos os vídeos prontos." },
-    { spot: "admin", text: "E esta é a <b>ADMINISTRAÇÃO</b>. Pra criar um vídeo, primeiro escolhemos uma IA, grátis ou paga. É por aqui que começamos!", btn: "Vamos lá" },
-    { map: "admin", tip: "Toque em <b>ADMINISTRAÇÃO</b>, onde a seta indica." },
+    { spot: "montagem", text: "<b>Aqui junta tudo pra editar o seu vídeo</b> e finalizar." },
+    { info: "#chat", text: "E o melhor: você <b>não precisa clicar em nenhum setor</b>. Tudo acontece aqui, numa conversa com o gerente. Ele pergunta só o que falta, e a equipe trabalha sozinha no parque.", btn: "Vamos conversar",
+      before: () => { chatMin(false); }, after: () => { CHAT_ON = true; window.onionChat.main(); } },
     // a IA
-    M("Vamos escolher a IA", "Pra começar, vamos usar uma versão <b>gratuita</b>. Ela tem créditos limitados, mas já é o suficiente pra criarmos o nosso <b>PRIMEIRO VÍDEO</b>."),
-    { el: '#pbody button[onclick="freeKeyModal()"]', panel: "admin", tip: "Toque aqui pra pegar a chave grátis do Google.", until: () => !!$(".modal #fkKey") },
+    { chip: "key", tip: "Primeiro, o gerente liga uma <b>IA grátis</b>. Toque aqui." },
     { field: "#fkKey", text: "No uso real, você copia a sua chave no site do Google e cola <b>neste campo</b>. Na demonstração, vamos colar uma de exemplo.", fill: KEY, done: "Chave colada! Agora é só salvar." },
     { el: "#fkSave", tip: "Toque em <b>Salvar e usar</b>.", until: () => AI.ready() && !$(".modal #fkKey") },
-    // ideias
-    { map: "ideias", tip: "IA ligada! ✓ Agora toque no <b>LABORATÓRIO DE IDEIAS</b>, onde o vídeo nasce." },
-    { field: "#cn", panel: "ideias", text: "Primeiro, o seu canal ou a sua marca (isso é feito <b>uma vez só</b>).<br><br>Aqui vai o <b>assunto</b>. No exemplo, um canal de mistérios.", fill: CANAL.nicho, done: "Pronto! Vamos pro próximo campo." },
-    { field: "#cp", panel: "ideias", text: "Aqui vai o <b>seu público</b>: quem você quer que assista.", fill: CANAL.publico, done: "Anotado. A IA vai escrever do jeito que esse público gosta." },
-    { info: "#clang", panel: "ideias", text: "Aqui, o <b>idioma</b> dos vídeos. A Onion escreve e narra em 8 idiomas. Vamos de <b>Português</b>." },
-    { info: "#pbody .stylecards", panel: "ideias", text: "E aqui o <b>estilo visual</b>: como o vídeo aparece na tela. Vamos de <b>Documentário</b>, que já está marcado." },
-    { el: "#csave", panel: "ideias", tip: "Pronto! Toque em <b>Salvar canal</b>.", until: () => !!S.config },
-    { field: "#dtema", panel: "ideias", text: "Agora o vídeo. Aqui vai o <b>tema</b>: do que o vídeo fala.", fill: TEMA, done: "Tema escrito! Vamos pro próximo campo." },
-    { field: "#dideia", panel: "ideias", text: "Aqui você escreve, com as suas palavras, <b>a ideia que quer transmitir</b>: qual o objetivo do vídeo.<br><br>No nosso exemplo, o objetivo é criar um vídeo de curiosidade sobre aviões misteriosos.", fill: IDEIA, done: "Pronto, escrevemos o que queremos transmitir. Vamos pro próximo campo." },
-    { info: "#pbody .card details", panel: "ideias", text: "Se quiser, aqui você diz como o vídeo <b>começa, o meio e o fim</b>. É opcional: sem isso, a IA decide sozinha." },
-    { info: "#cf", panel: "ideias", text: "Aqui você escolhe o <b>formato</b>: como a história é contada (documentário, lista, tutorial, propaganda…). Vamos de <b>documentário contado</b>." },
-    { field: "#dkind", panel: "ideias", text: "Aqui você escolhe o <b>tipo</b>: vídeo longo, Short ou os dois juntos. Vamos fazer um <b>Short</b> (vertical, 1 minuto).", fill: "short", done: "Short escolhido!" },
-    { el: "#start", panel: "ideias", tip: "Tudo pronto. Toque em <b>Começar produção</b>.", until: () => !!P() },
-    // títulos
-    { map: "titulos", tip: "A ideia foi pra <b>TORRE DOS TÍTULOS</b>. Toque nela." },
-    { el: "#tgo", panel: "titulos", tip: "A IA cria <b>10 títulos</b>, cada um com um gatilho diferente. Toque em <b>Gerar 10 títulos</b>.", until: () => P() && P().titles.length && !busy },
-    { el: '[data-t="0"]', panel: "titulos", tip: "Escolha o título que mais chama atenção. Vamos com este.", until: () => P() && !!P().title },
-    { info: "#own", panel: "titulos", text: "Se você já tiver um título pronto, é só colar <b>neste campo</b>." },
-    { el: "#tok", panel: "titulos", tip: "Confirme o título.", until: () => P() && P().done.titulos },
-    // roteiro
-    { map: "roteiro", tip: "Título escolhido! Agora toque no <b>ESCRITÓRIO DE ROTEIROS</b>." },
-    { el: "#rgo", panel: "roteiro", tip: "A IA escreve o roteiro inteiro pra você. Toque em <b>Escrever roteiro</b>.", until: () => P() && P().script.length && !busy },
-    { info: "#pbody .rblk", panel: "roteiro", text: "Este é o roteiro. Você pode <b>editar o texto</b> à vontade, como num bloco de notas." },
-    { info: "#pbody .rinstr", panel: "roteiro", text: "Ou peça uma mudança pra IA neste campo. Por exemplo: <i>deixa o começo mais forte</i>." },
-    { el: "#rok", panel: "roteiro", tip: "Ficou bom! Toque pra aprovar o roteiro.", until: () => P() && P().done.roteiro },
-    // descrição
-    { map: "descricao", tip: "Roteiro aprovado! Agora toque na <b>REDAÇÃO</b>." },
-    { el: "#dgo", panel: "descricao", tip: "Toque em <b>Gerar descrição</b>.", until: () => P() && P().description && !busy },
-    { info: "#dt", panel: "descricao", text: "A <b>descrição</b> pronta pra colar no YouTube. Dá pra mudar o que quiser." },
-    { info: "#dh", panel: "descricao", text: "E as <b>hashtags</b>, que ajudam o vídeo a ser encontrado." },
-    { el: "#dok", panel: "descricao", tip: "Toque pra aprovar.", until: () => P() && P().done.descricao },
-    // imagens
-    { map: "imagens", tip: "Agora toque em <b>IMAGENS E MARKETING</b>." },
-    { el: "#cgo2", panel: "imagens", tip: "Primeiro a equipe lê o roteiro e lista as imagens que o vídeo precisa. Toque aqui.", until: () => P() && P().board && !busy },
-    { el: "#bsearch", panel: "imagens", tip: "Agora toque em <b>Buscar grátis</b>: cada imagem é buscada de graça na internet.", until: () => P() && P().board && P().board.assets.every(a => a.img === "ok") && !busy },
-    { info: "#pbody .scenes", panel: "imagens", text: "Prontas! Se não gostar de alguma, é só tocar nela e trocar." },
-    { el: "#iok", panel: "imagens", tip: "Toque pra aprovar as imagens.", until: () => P() && P().done.imagens },
-    // narração
-    { map: "narracao", tip: "Imagens aprovadas! Toque no <b>ESTÚDIO DE NARRAÇÃO</b>." },
-    { el: "#vlist [data-voice]", panel: "narracao", tip: "Escolha a voz do narrador. O ▶ toca uma amostra.", until: () => P() && !!P().voice },
-    { field: "#vsty", panel: "narracao", text: "Aqui você diz o <b>jeito de falar</b> do narrador. É opcional.", fill: "calmo e misterioso", done: "Pronto! O narrador vai falar assim." },
-    { el: "#ngo", panel: "narracao", tip: "Toque pra gravar a narração. <small>(Na demonstração, a voz é simulada pelo seu navegador.)</small>", until: () => P() && P().narration && !busy },
-    { el: "#nok", panel: "narracao", tip: "Narração pronta! Toque pra aprovar.", until: () => P() && P().done.narracao },
-    // OnionCut
-    { map: "montagem", tip: "Agora toque no <b>ONIONCUT</b>, onde tudo vira vídeo." },
-    { info: "#mtpl", panel: "montagem", text: "Aqui você escolhe o <b>visual</b> do vídeo: cores e acabamento." },
-    { info: "#mcap", panel: "montagem", text: "Aqui, o estilo das <b>legendas</b>." },
-    { info: "#mmood", panel: "montagem", text: "E aqui a <b>trilha sonora</b>. Dá pra usar uma música sua também." },
-    { el: "#mprep", panel: "montagem", tip: "Toque em <b>Montar no OnionCut</b>. A edição é toda automática.", until: () => !!Cut._R && !busy },
-    { el: "#pplay", panel: "montagem", tip: "Seu vídeo está montado! Toque pra <b>assistir à prévia</b>.", until: () => window.__demoPlayed },
-    { el: "#mrender", panel: "montagem", tip: "Gostou? Toque em <b>Renderizar</b>. No seu acesso, aqui sai o arquivo MP4 pronto pra postar.", delay: 6000, until: () => P() && P().render && !busy },
-    { el: "#mok", panel: "montagem", tip: "Toque em <b>Salvar na Biblioteca</b>.", until: () => !P() },
-    { map: "arquivo", tip: "Vídeo salvo! Toque em <b>ARQUIVO E DATACENTER</b> pra ver." },
-    M("Você criou um vídeo! 🎉", "Foi assim: ideia, título, roteiro, imagens, narração e edição, tudo feito pela equipe da Onion. Agora é a sua vez, com o seu tema e a sua marca.", { end: true })
+    // a ideia
+    { field: "#chText", ready: () => !$("#chText").disabled && !!(window.ONION_CHAT.waiting), text: "Agora é só escrever a ideia do vídeo, <b>do seu jeito</b>, como numa conversa. Se tiver fotos do produto ou um vídeo seu, dá pra anexar no 📎.", fill: IDEIA_TXT, done: "Pronto, escrevemos a ideia. Agora é só enviar." },
+    { el: "#chSend", tip: "Toque em <b>enviar</b>.", until: () => !$("#chText").value },
+    { chip: CANAL.nicho, tip: "Na primeira vez, o gerente pergunta sobre o seu <b>canal ou marca</b>. Toque numa opção, ou escreva a sua." },
+    { chip: CANAL.publico, tip: "E pra <b>quem</b> são os vídeos." },
+    { chip: "short", tip: "Vamos fazer um <b>Short</b>: vertical, até 1 minuto." },
+    { chip: "go", tip: "Ele resume tudo o que entendeu. Toque em <b>Começar</b>." },
+    { chip: "0", tip: "A Torre dos Títulos criou <b>10 títulos</b>. Escolha o que mais chama atenção.<small>Enquanto isso, repare no parque: o gerente vai até cada setor.</small>" },
+    { chip: "ok", tip: "O roteiro ficou pronto! Dá pra ler inteiro ou pedir mudanças por escrito. Vamos <b>aprovar</b>." },
+    { chip: "ok", tip: "As imagens foram buscadas <b>de graça</b> na internet. Se não gostar de alguma, dá pra trocar. Vamos aprovar." },
+    { chip: "seria", tip: "Agora a <b>voz</b> do narrador. Escolha o estilo." },
+    { chip: "masculina", tip: "Masculina ou feminina?" },
+    { sel: ".ch-chip:has(.ch-play):not(:disabled)", tip: "O gerente separou 3 vozes. O ▶ toca uma amostra. Escolha uma.<small>(Na demonstração, a voz é simulada pelo seu navegador.)</small>" },
+    { wait: () => !!$('.ch-chip[data-v="pack"]:not(:disabled)') },
+    M("Você criou um vídeo! 🎉", "Foi assim: uma conversa, e a equipe da Onion fez título, roteiro, imagens, narração e edição. No seu acesso, o vídeo sai em MP4 pronto pra postar.", { end: true })
   ];
 
   /* ================== motor do passeio ================== */
@@ -285,10 +256,13 @@
     window.TOUR_MAP = s.map || s.spot || null;
     if (s.map || s.spot) { closePanel(); window.parkFocus && parkFocus(s.map || s.spot, ZOOM); }
     if (s.modal) showModal(s.modal); else mod.style.display = "none";
+    if (s.spot) chatMin(true);
+    if (s.before && !s.field && !s.el) s.before();
   }
   // botão "Continuar" dos balões de explicação
   function next() {
     const s = STEPS[i]; if (!s) return;
+    if (s.info && s.after) { const f = s.after; go(i + 1); f(); return; }
     if (s.field && s.fill && phase === 0) { phase = 1; const k = i; typeInto(s.field, s.fill).then(() => { if (i === k) phase = 2; }); return; }
     if (phase === 1) return;
     go(i + 1);
@@ -351,16 +325,26 @@
       return;
     }
     window.TOUR_MAP = null;
-    if (busy) { hideAll(); return; }
+    if (s.wait) { hideAll(); if (s.wait()) go(i + 1); return; }
+    // opções do chat: acende a opção e espera ela ser tocada
+    if (s.chip || s.sel) {
+      const q = s.sel || `.ch-chip[data-v="${CSS.escape(String(s.chip))}"]:not(:disabled)`, ch = $(q);
+      if (ch) s._seen = true; else { hideAll(); if (s._seen) { s._seen = false; go(i + 1); } return; }
+      // a opção precisa estar à vista dentro da conversa (a lista rola sozinha quando chega mensagem nova)
+      const lr = $("#chList").getBoundingClientRect(), r = ch.getBoundingClientRect(); if (r.width === 0) return;
+      if (r.top < lr.top - 2 || r.bottom > lr.bottom + 2) { ch.scrollIntoView({ block: "center" }); hideAll(); return; }
+      ui0.classList.add("focus"); const box = place(r); return placeTips(box, (box.x0 + box.x1) / 2, s.tip);
+    }
+    if (s.ready && !s.ready()) { hideAll(); return; }
     const sel = s.el || s.field || s.info, el = $(sel);
-    if (!el || !el.offsetParent) { hideAll(); return; }
+    if (!el || !el.getClientRects().length) { hideAll(); return; }
     if (beforeDone !== i) { beforeDone = i; el.scrollIntoView({ block: "center", behavior: "smooth" }); }
     const r = el.getBoundingClientRect(); if (r.width === 0) return;
     ui0.classList.add("focus");
     const box = place(r), cx = (box.x0 + box.x1) / 2;
     if (s.el) return placeTips(box, cx, s.tip);
     // campo a campo: explica, escreve sozinho e confirma
-    const html = s.info ? `<p>${s.text}</p>${btn("Continuar")}`
+    const html = s.info ? `<p>${s.text}</p>${btn(s.btn || "Continuar")}`
       : phase === 0 ? `<p>${s.text}</p>${btn("Continuar")}`
       : phase === 1 ? `<p>${s.text}</p><div class="ttyping">✍️ escrevendo…</div>`
       : `<p>${s.done}</p>${btn("Próximo")}`;
@@ -370,6 +354,7 @@
   const open0 = window.openPanel;
   window.openPanel = k => {
     const s = STEPS[i];
+    if (CHAT_ON) { toast("Na demonstração, siga pela conversa com o gerente"); return; }
     if (s && s.map && k !== s.map) { toast(`Na demonstração, toque em ${BK[s.map].n} (onde está a seta)`); return; }
     if (Date.now() - mapTapAt > 700) { closePanel(); return; }
     open0(k);
@@ -408,6 +393,7 @@
   #tour .tlogo i{font-style:normal;color:#7A2E8E}
   #tour .tbtns{display:flex;flex-wrap:wrap;gap:10px}
   #tour .tbtns.col{flex-direction:column}
+  #tour .tbtns.col .tbtn{flex:none;width:100%}
   #tour .tbtn{flex:1;display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:10px 16px;border-radius:13px;border:2px solid #1b1424;box-shadow:3px 3px 0 #1b1424;background:#fff;color:#1b1424;font:800 16px Figtree,sans-serif;text-decoration:none;cursor:pointer}
   #tour .tbtn.gold{background:#f2c14e}
   #tour .tbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1b1424}
